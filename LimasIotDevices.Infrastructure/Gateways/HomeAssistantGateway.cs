@@ -118,25 +118,23 @@ internal class HomeAssistantGateway : IHomeAssistantGateway
 
         var domain = entityId[..dotIndex];
 
-        Dictionary<string, object?> payload;
-
-        if (serviceData == null)
+        var payload = new Dictionary<string, object?>
         {
-            payload = new Dictionary<string, object?>
-            {
-                ["entity_id"] = entityId
-            };
-        }
-        else
-        {
-            payload = new Dictionary<string, object?>
-            {
-                ["entity_id"] = entityId
-            };
+            ["entity_id"] = entityId
+        };
 
-            foreach (var prop in serviceData.GetType().GetProperties())
+        if (serviceData is not null)
+        {
+            // Copy the service data entries (e.g. "temperature": 26). Reflecting over the
+            // Dictionary's properties hit the indexer "Item" and threw on any non-null body.
+            foreach (var (key, value) in serviceData)
             {
-                payload[prop.Name] = prop.GetValue(serviceData);
+                if (string.Equals(key, "entity_id", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue; // the target entity always comes from the device mapping
+                }
+
+                payload[key] = value;
             }
         }
 

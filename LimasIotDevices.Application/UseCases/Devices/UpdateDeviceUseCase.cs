@@ -52,8 +52,11 @@ internal class UpdateDevicesUseCase : UseCaseBase, IUpdateDevicesUseCase
         List<DeviceAttributeEntity> databaseAttributes, 
         List<CreateUpdateDeviceAttributeRequest> requestAttributes)
     {
+        // Materialize before removing: iterating a lazy query over the same list while
+        // removing from it threw "Collection was modified" (HTTP 500 when dropping an attribute).
         var entityAttributesToRemove = databaseAttributes
-            .ExceptBy(requestAttributes.Select(x => x.Key), x => x.Key);
+            .ExceptBy(requestAttributes.Select(x => x.Key), x => x.Key)
+            .ToList();
         foreach (var device in entityAttributesToRemove)
         {
             databaseAttributes.Remove(device);
@@ -68,7 +71,8 @@ internal class UpdateDevicesUseCase : UseCaseBase, IUpdateDevicesUseCase
         var requestAttributesToInclude = requestAttributes
             .ExceptBy(databaseAttributes.Select(x => x.Key), x => x.Key);
         var entityAttributesToInclude = requestAttributesToInclude
-            .Select(_convertService.ToEntity);
+            .Select(_convertService.ToEntity)
+            .ToList();
         databaseAttributes.AddRange(entityAttributesToInclude);
     }
 }
